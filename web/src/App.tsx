@@ -44,6 +44,9 @@ import { useHomePath } from './utils/homePath';
 /** Every building block on one page, for development only: production builds leave it out. */
 const GalleryPage = import.meta.env.DEV ? lazy(() => import('./pages/GalleryPage')) : null;
 
+/** The store map, loaded only when it is opened: Leaflet is most of its weight. */
+const GroceryStoresPage = lazy(() => import('./pages/GroceryStoresPage'));
+
 export default function App() {
   const { session } = useAuth();
   const { pathname } = useLocation();
@@ -146,6 +149,14 @@ export default function App() {
               Each is put on the Plan, so they are there only while the household plans meals; and
               cooking from the cupboard needs a cupboard too. */}
           <Route path="/explore/meal-ideas" element={<MealIdeasPage />} />
+          <Route
+            path="/explore/stores"
+            element={
+              <Suspense fallback={null}>
+                <GroceryStoresPage />
+              </Suspense>
+            }
+          />
           <Route path="/explore/meal-plans" element={<Needs plan><MealPlansPage /></Needs>} />
           <Route path="/explore/meal-plans/cupboard" element={<Needs plan cupboard><CupboardSetupPage /></Needs>} />
           <Route path="/explore/meal-plans/cupboard/plan" element={<Needs plan cupboard><CupboardResultPage /></Needs>} />

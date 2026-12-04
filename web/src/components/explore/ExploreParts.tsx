@@ -13,6 +13,7 @@ import { Icon, type IconName } from '../icons';
 import { averageWords, gramsText, kcalText, type PlanNutrition } from '../../api/nutrition';
 import { MEAL_PLANS, planIcon, planPath, type MealPlansHome } from '../../api/mealPlans';
 import { IDEA_MEALS, MEAL_IDEAS } from '../../api/mealIdeas';
+import { GROCERY_STORES, moneyAbout, StoreWords, type StorePrices } from '../../api/stores';
 import { Stat } from '../nutrition/NutritionParts';
 import { toast } from '../toast';
 import { Avatar, Button, CheckCircle, cx, ErrorText, List, Photo, Pill, Row, SectionLabel, Sheet, Tile, type Tone } from '../ui';
@@ -186,6 +187,44 @@ export function MealIdeasDoor({ kitchenKnown }: { kitchenKnown: boolean }) {
         ))}
       </span>
     </div>
+  );
+}
+
+/**
+ * Grocery stores' door, last on Explore: its tile, name and line, then the chains priced most
+ * lately, by anyone on the server — what your list comes to at each, or how much there is priced
+ * there. Always there (the map works without a single price); `shops` is null until the server
+ * has answered, or for one from before the store map, and the box says nothing until then.
+ */
+export function GroceryStoresDoor({ shops }: { shops: StorePrices[] | null }) {
+  const priced = (shops ?? []).filter((s) => s.prices.length > 0);
+  return (
+    <Link to={GROCERY_STORES} aria-label="Grocery stores" className="card press flex flex-col gap-3 p-4 active:bg-surface2 md:col-span-2">
+      <span className="flex items-center gap-3">
+        <Tile icon="map" tone="sky" size={44} />
+        <span className="min-w-0 flex-1">
+          <span className="title-section block">Grocery stores</span>
+          <span className="block text-[0.8125rem] leading-snug text-muted">Shops near you, and what things cost there</span>
+        </span>
+        <Icon name="chevR" size={18} className="shrink-0 text-faint" />
+      </span>
+      <span className="flex flex-col gap-1.5 rounded-[14px] bg-surface2 px-3 py-2.5">
+        {shops == null ? (
+          <span className="text-[0.8125rem] text-muted">{' '}</span>
+        ) : priced.length === 0 ? (
+          <span className="text-[0.8125rem] text-muted">No prices yet — scan a receipt and everyone sees what it cost</span>
+        ) : (
+          priced.slice(0, 2).map((shop) => (
+            <span key={shop.id} className="flex items-baseline gap-2">
+              <span className="min-w-0 flex-1 truncate text-[0.875rem] font-medium">{shop.name}</span>
+              <span className="shrink-0 truncate text-[0.8125rem] tabular-nums text-muted">
+                {shop.listPriced > 0 ? `${moneyAbout(shop.listTotal)} for your list` : StoreWords.priced(shop)}
+              </span>
+            </span>
+          ))
+        )}
+      </span>
+    </Link>
   );
 }
 

@@ -5,7 +5,8 @@ import { isoDay, type PlanNutrition } from '../api/nutrition';
 import { useHousehold } from '../household/HouseholdContext';
 import { PageTitle } from '../components/PageTitle';
 import type { MealPlansHome } from '../api/mealPlans';
-import { GlobalRecipesDoor, MealIdeasDoor, MealPlansDoor, NutritionDoor } from '../components/explore/ExploreParts';
+import { GlobalRecipesDoor, GroceryStoresDoor, MealIdeasDoor, MealPlansDoor, NutritionDoor } from '../components/explore/ExploreParts';
+import { fetchStorePrices, type StorePrices } from '../api/stores';
 import { kitchenOf, useFeatures } from '../utils/features';
 
 /**
@@ -23,6 +24,10 @@ import { kitchenOf, useFeatures } from '../utils/features';
  * A household that does not plan meals has Meal ideas where the Meal plans door would be (every
  * plan is put on the Plan; ideas go straight onto Groceries) and no week on Nutrition's; one without
  * a cupboard has no cupboard on the Meal plans door.
+ *
+ * Grocery stores, last, is the map of the shops around you with what things cost at each, from
+ * everybody's receipts on the server (GroceryStoresPage). Its door is always there — the map works
+ * without a single price — and shows the chains priced most lately once the server has said.
  */
 export default function ExplorePage() {
   const { activeHouseholdId, activeHousehold } = useHousehold();
@@ -30,6 +35,7 @@ export default function ExplorePage() {
   const [count, setCount] = useState<number | null>(null);
   const [week, setWeek] = useState<PlanNutrition | null>(null);
   const [plans, setPlans] = useState<MealPlansHome | null>(null);
+  const [stores, setStores] = useState<StorePrices[] | null>(null);
 
   useEffect(() => {
     if (!activeHouseholdId) return;
@@ -37,6 +43,10 @@ export default function ExplorePage() {
     api<Recipe[]>('GET', `/api/households/${activeHouseholdId}/explore`)
       .then((all) => live && setCount(all.length))
       .catch(() => live && setCount(null));
+    // The shops on Grocery stores' door. A server from before the store map leaves it without them.
+    fetchStorePrices(activeHouseholdId)
+      .then((s) => live && setStores(s))
+      .catch(() => live && setStores(null));
     if (features.plan) {
       // The same seven days Nutrition's chart adds up, so the door and the page agree.
       api<PlanNutrition>('GET', `/api/nutrition/households/${activeHouseholdId}/plan?start=${isoDay(0)}&end=${isoDay(6)}`)
@@ -63,6 +73,7 @@ export default function ExplorePage() {
         ) : (
           <MealIdeasDoor kitchenKnown={kitchenOf(activeHousehold) !== null} />
         )}
+        <GroceryStoresDoor shops={stores} />
       </div>
     </div>
   );
